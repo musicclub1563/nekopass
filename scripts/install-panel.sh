@@ -239,10 +239,10 @@ PY
 fi
 if [[ -n "$DOWNLOAD_BASE" && -z "$AGENT_RELEASES" ]]; then AGENT_RELEASES=$DOWNLOAD_BASE; fi
 if [[ -n "$DOWNLOAD_BASE" && -z "$AGENT_INSTALLER" ]]; then
- # GitHub keeps the latest installer under /releases/latest/download, CNB mirrors
- # publish it under <base>/latest, so derive the matching layout from the base.
- if [[ "$DOWNLOAD_BASE" == */-/releases/download ]]; then AGENT_INSTALLER="$DOWNLOAD_BASE/latest/install-agent.sh"
- else AGENT_INSTALLER="${DOWNLOAD_BASE%/releases/download}/releases/latest/download/install-agent.sh"; fi
+ # GitHub and CNB both publish the newest installer under <repo>/releases/latest/download.
+ if [[ "$DOWNLOAD_BASE" == */releases/download ]]; then
+  AGENT_INSTALLER="${DOWNLOAD_BASE%/releases/download}/releases/latest/download/install-agent.sh"
+ else AGENT_INSTALLER="$DOWNLOAD_BASE/install-agent.sh"; fi
 fi
 prompt AGENT_INSTALLER '可选节点安装脚本 HTTPS 地址（无下载源可留空）' "$AGENT_INSTALLER"
 prompt AGENT_RELEASES '可选节点版本下载根地址（无下载源可留空）' "$AGENT_RELEASES"

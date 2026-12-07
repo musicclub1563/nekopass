@@ -67,12 +67,12 @@ sudo bash install-panel.sh --reinstall
 | 源 | 版本下载根 | 最新安装脚本 |
 |---|---|---|
 | GitHub | `https://github.com/musicclub1563/nekopass/releases/download` | `https://github.com/musicclub1563/nekopass/releases/latest/download/install-panel.sh` |
-| CNB | `https://cnb.cool/musicclub1563/nekopass/-/releases/download` | `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh` |
+| CNB | `https://cnb.cool/musicclub1563/nekopass/-/releases/download` | `https://cnb.cool/musicclub1563/nekopass/-/releases/latest/download/install-panel.sh` |
 
 ```bash
-wget https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh -O install-panel.sh && sudo bash install-panel.sh
+wget https://cnb.cool/musicclub1563/nekopass/-/releases/latest/download/install-panel.sh -O install-panel.sh && sudo bash install-panel.sh
 ```
 
-用 `--download-base <地址>` 可切换下载源，安装器会据此推导节点安装脚本与版本下载根。要让后台下发的节点安装命令也走 CNB，把「系统设置」中的 **安装脚本地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-agent.sh`，**Agent 版本下载根地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/download`。
+用 `--download-base <地址>` 可切换下载源，安装器会据此推导节点安装脚本与版本下载根。要让后台下发的节点安装命令也走 CNB，把「系统设置」中的 **安装脚本地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/latest/download/install-agent.sh`，**Agent 版本下载根地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/download`。
 
 自更新优先从 GitHub 下载；GitHub 不可达、速度低于 128 KiB/s 持续 15 秒，或该版本在 GitHub 尚未发布完时，会自动改用 CNB 镜像下载同一版本。版本号仍以 GitHub Releases 为准，GitHub API 不可达时请显式指定版本：`sudo nekopassctl panel update --version v0.20.5`。

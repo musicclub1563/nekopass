@@ -35,6 +35,12 @@ def payload(function, marker, body):
     return f"{function}() {{\ncat <<'{marker}'\n" + body.rstrip('\n') + f"\n{marker}\n}}\n"
 
 
+def latest_base(base):
+    """Newest-release directory; GitHub and CNB both use releases/latest/download."""
+    suffix = '/releases/download'
+    return base[:-len(suffix)] + '/releases/latest/download' if base.endswith(suffix) else base
+
+
 def build_installer(source, default, manager, updater, version, base):
     match = default.search(source)
     if not match:
@@ -44,7 +50,7 @@ def build_installer(source, default, manager, updater, version, base):
     # like the PowerShell packagers do, so the shipped help matches the release.
     text = text.replace(match.group(1), version)
     if base != SOURCE_BASE:
-        text = text.replace(SOURCE_LATEST, base + '/latest').replace(SOURCE_BASE, base)
+        text = text.replace(SOURCE_LATEST, latest_base(base)).replace(SOURCE_BASE, base)
     return text
 
 
