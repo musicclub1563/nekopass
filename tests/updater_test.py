@@ -136,4 +136,45 @@ class UpdaterTests(unittest.TestCase):
     with self.assertRaises(ValueError):updater.read_request(request)
    link=root/'link';link.symlink_to(request)
    with self.assertRaises(OSError):updater.read_request(link)
+ def test_fetch_prefers_github_and_publishes_all_sources(self):
+  with tempfile.TemporaryDirectory() as temp:
+   target=pathlib.Path(temp)/'asset'
+   used=[]
+   def ok(args,**kwargs):
+    used.append(args[-1]);target.write_bytes(b'fixture-package')
+   with patch.object(updater.shutil,'which',return_value='/usr/bin/curl'),patch.object(updater,'run',side_effect=ok):
+    updater.fetch('v0.10.0/nekopass-agent-linux-amd64',target)
+   self.assertEqual(used,[updater.BASES[0]+'/v0.10.0/nekopass-agent-linux-amd64'])
+   self.assertEqual(len(updater.BASES),2)
+   self.assertIn('cnb.cool',updater.BASES[1])
+ def test_fetch_falls_back_to_mirror_when_github_is_slow_or_down(self):
+  with tempfile.TemporaryDirectory() as temp:
+   target=pathlib.Path(temp)/'asset'
+   used=[]
+   def slow(args,**kwargs):
+    used.append(args[-1])
+    if 'github.com' in args[-1]:
+     raise updater.subprocess.CalledProcessError(28,args)
+    target.write_bytes(b'fixture-package')
+   with patch.object(updater.shutil,'which',return_value='/usr/bin/curl'),patch.object(updater,'run',side_effect=slow):
+    updater.fetch('v0.10.0/nekopass-agent-linux-amd64',target)
+   self.assertEqual(used,[updater.BASES[0]+'/v0.10.0/nekopass-agent-linux-amd64',updater.BASES[1]+'/v0.10.0/nekopass-agent-linux-amd64'])
+   self.assertEqual(target.read_bytes(),b'fixture-package')
+ def test_fetch_reports_failure_only_after_every_source(self):
+  with tempfile.TemporaryDirectory() as temp:
+   target=pathlib.Path(temp)/'asset'
+   def down(args,**kwargs):
+    raise updater.subprocess.CalledProcessError(22,args)
+   with patch.object(updater.shutil,'which',return_value='/usr/bin/curl'),patch.object(updater,'run',side_effect=down):
+    with self.assertRaises(ValueError):updater.fetch('v0.10.0/nekopass-agent-linux-amd64',target)
+ def test_slow_transfers_are_aborted_so_the_mirror_can_take_over(self):
+  with tempfile.TemporaryDirectory() as temp:
+   target=pathlib.Path(temp)/'asset'
+   def complete(args,**kwargs):target.write_bytes(b'fixture-package')
+   with patch.object(updater.shutil,'which',return_value='/usr/bin/curl'),patch.object(updater,'run',side_effect=complete) as run:
+    updater.download('https://github.com/example/fixture',target)
+    args=run.call_args.args[0]
+    self.assertIn('--speed-limit',args)
+    self.assertIn('--speed-time',args)
+    self.assertGreater(updater.SLOW_LIMIT,0)
 if __name__=='__main__':unittest.main()

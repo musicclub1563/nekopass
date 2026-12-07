@@ -19,6 +19,11 @@ import urllib.request
 
 REPOSITORY = 'musicclub1563/nekopass'
 BASE = 'https://github.com/' + REPOSITORY + '/releases/download'
+# Same tag and file names on both sources; GitHub is tried first and the CNB
+# mirror is used when GitHub is unreachable, throttled or slower than the limit.
+BASES = (BASE, 'https://cnb.cool/' + REPOSITORY + '/-/releases/download')
+SLOW_LIMIT = 128 * 1024
+SLOW_TIME = 15
 TAG = re.compile(r'^v([0-9]{1,8})\.([0-9]{1,8})\.([0-9]{1,8})$')
 SERVICE = re.compile(r'^nekopass(?:-agent(?:-[a-z0-9]{1,16})?|-panel-[a-z0-9]{1,16})?$')
 
@@ -34,11 +39,14 @@ def download(url, target, limit=120 * 1024 * 1024):
     assert url.startswith('https://')
     if shutil.which('curl'):
         # Match the installer download path: retry transient GitHub/CDN stalls,
-        # bound each attempt, and keep redirects restricted to HTTPS.
+        # bound each attempt, keep redirects on HTTPS and abort when the transfer
+        # stays below the slow limit so the caller can use the mirror instead.
         run(['curl', '--fail', '--silent', '--show-error', '--location',
              '--proto', '=https', '--proto-redir', '=https', '--http1.1',
              '--connect-timeout', '15', '--max-time', '120', '--retry', '2',
-             '--retry-all-errors', '--max-filesize', str(limit),
+             '--retry-all-errors', '--speed-limit', str(SLOW_LIMIT),
+             '--speed-time', str(SLOW_TIME),
+             '--max-filesize', str(limit),
              '--output', str(target), '--url', url], stderr=subprocess.DEVNULL)
         if not target.is_file() or target.stat().st_size > limit:
             raise ValueError('Download exceeds size limit')
@@ -53,9 +61,46 @@ def download(url, target, limit=120 * 1024 * 1024):
             if not chunk:
                 break
             total += len(chunk)
-            if total > limit or time.monotonic() - started > 300:
+            elapsed = time.monotonic() - started
+            if total > limit or elapsed > 300:
                 raise ValueError('Download exceeds size or time limit')
+            if elapsed > SLOW_TIME and total / elapsed < SLOW_LIMIT:
+                raise ValueError('Download is slower than the mirror threshold')
             output.write(chunk)
+
+
+def available(url):
+    """Check a release asset without keeping the response."""
+    if shutil.which('curl'):
+        result = subprocess.run(['curl', '--fail', '--silent', '--head', '--location',
+                                 '--proto', '=https', '--proto-redir', '=https',
+                                 '--connect-timeout', '10', '--max-time', '15',
+                                 '--output', os.devnull, '--url', url],
+                                stderr=subprocess.DEVNULL)
+        return result.returncode == 0
+    req = urllib.request.Request(url, headers={'User-Agent': 'Nekopass-Updater'})
+    try:
+        with urllib.request.build_opener(HTTPSRedirect()).open(req, timeout=15) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
+def mirrored(version, names):
+    return all(available(BASES[1] + '/' + version + '/' + name) for name in names)
+
+
+def fetch(relative, target, limit=120 * 1024 * 1024):
+    """Download one release file, preferring GitHub and falling back to CNB."""
+    for index, base in enumerate(BASES):
+        try:
+            download(base + '/' + relative, target, limit)
+            return
+        except Exception:
+            target.unlink(missing_ok=True)
+            if index == len(BASES) - 1:
+                raise ValueError('Download failed on every release source')
+            print('GitHub download failed or too slow; retrying from the CNB mirror', flush=True)
 
 
 def latest():
@@ -70,7 +115,9 @@ def latest():
         raise ValueError('No stable release available')
     required = {'nekopass-agent-linux-amd64', 'nekopass-agent-linux-arm64', 'nekopass-panel-linux-amd64.tar.gz', 'nekopass-panel-linux-arm64.tar.gz', 'install-agent.sh', 'install-panel.sh'}
     found = {asset['name'] for asset in release.get('assets', []) if asset.get('browser_download_url') == BASE + '/' + version + '/' + asset.get('name', '')}
-    if not required.issubset(found):
+    # GitHub may still be building a tag that the CNB mirror already published.
+    missing = required - found
+    if missing and not mirrored(version, missing):
         raise ValueError('Release files are incomplete')
     return version
 
@@ -217,10 +264,10 @@ def update(service, version):
         stage.chmod(0o755)
         if agent:
             replacement = stage / 'agent'
-            download(BASE + '/' + version + '/nekopass-agent-linux-' + arch, replacement)
+            fetch(version + '/nekopass-agent-linux-' + arch, replacement)
         else:
             package = stage / 'panel.tar.gz'
-            download(BASE + '/' + version + '/nekopass-panel-linux-' + arch + '.tar.gz', package)
+            fetch(version + '/nekopass-panel-linux-' + arch + '.tar.gz', package)
             extract_panel(package, stage)
             replacement = stage / 'bin/nekopass'
         with replacement.open('rb') as file:

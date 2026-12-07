@@ -23,6 +23,7 @@ Nekopass 服务管理（Linux / systemd）
   sudo nekopassctl panel reset-password    重新生成管理员密码，并注销旧会话
   sudo nekopassctl agent check-update      检查 GitHub 最新版本（panel 也可用）
   sudo nekopassctl agent update            更新并重启服务，保留配置和状态
+  sudo nekopassctl agent update --version v0.20.5   指定版本更新，不查最新版
 
 也支持指定独立节点服务：nekopassctl nekopass-agent-test status
 这里的启动/停止/重启只作用于服务，不会重启或关闭服务器。
@@ -150,7 +151,10 @@ run_action() {
     # request supplies the pinned version and receives durable progress/result.
     "$updater" --service "$SERVICE" --request
    else
-    "$updater" --service "$SERVICE"
+    # Extra arguments pass through, so a pinned version still works when the
+    # GitHub release lookup is unreachable.
+    shift
+    "$updater" --service "$SERVICE" "$@"
    fi;;
   *) fail "未知操作：$1"; usage; return 1;;
  esac

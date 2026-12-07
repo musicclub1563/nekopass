@@ -74,7 +74,13 @@ wget https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-
 
 要让面板下发给节点的安装命令也走 CNB，在后台「系统设置」里把 **安装脚本地址** 填 `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-agent.sh`，**Agent 版本下载根地址** 填 `https://cnb.cool/musicclub1563/nekopass/-/releases/download`。
 
-> 面板与节点的自更新（后台更新按钮、`nekopassctl ... update`）目前仍固定查询 GitHub Releases；GitHub 不可达时请用安装脚本覆盖升级，或手动下载对应版本。
+自更新（后台更新按钮、`nekopassctl ... update`）会**优先从 GitHub 下载**；出现下列情况时自动改用 CNB 镜像下载同一版本：
+
+- GitHub 不可达或连接超时；
+- 下载速度低于 128 KiB/s 且持续 15 秒；
+- 该版本在 GitHub 上还没发布完（产物缺失），而 CNB 侧已齐备。
+
+版本号仍以 GitHub Releases 为准。所以 GitHub API 完全不可达的环境，请显式指定版本：`sudo nekopassctl panel update --version v0.20.5`。
 
 ## 安装节点
 

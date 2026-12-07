@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +49,55 @@ func TestLatestRequiresCompleteOfficialAssets(t *testing.T) {
 				t.Fatal("version lost")
 			}
 		})
+	}
+}
+
+// A tag GitHub is still packaging stays usable once the CNB mirror has every
+// missing asset, so a slow GitHub build no longer blocks updates.
+func TestLatestAcceptsMirrorWhileGitHubAssetsLag(t *testing.T) {
+	version := "v0.21.0"
+	var assets []map[string]string
+	for _, name := range releaseAssets[1:] {
+		assets = append(assets, map[string]string{"name": name, "browser_download_url": DownloadBase + "/" + version + "/" + name})
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"tag_name": version, "assets": assets})
+	}))
+	defer api.Close()
+	mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodHead || !strings.HasPrefix(r.URL.Path, "/"+version+"/") {
+			http.NotFound(w, r)
+			return
+		}
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer mirror.Close()
+	client := &Client{HTTP: api.Client(), API: api.URL, Mirror: mirror.URL}
+	info, err := client.Latest(context.Background())
+	if err != nil {
+		t.Fatalf("mirror release rejected: %v", err)
+	}
+	if info.Version != version {
+		t.Fatal("version lost")
+	}
+}
+
+func TestLatestRejectsMirrorMissingAssets(t *testing.T) {
+	version := "v0.21.0"
+	var assets []map[string]string
+	for _, name := range releaseAssets[1:] {
+		assets = append(assets, map[string]string{"name": name, "browser_download_url": DownloadBase + "/" + version + "/" + name})
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"tag_name": version, "assets": assets})
+	}))
+	defer api.Close()
+	mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer mirror.Close()
+	client := &Client{HTTP: api.Client(), API: api.URL, Mirror: mirror.URL}
+	if _, err := client.Latest(context.Background()); err == nil {
+		t.Fatal("incomplete mirror release accepted")
 	}
 }
