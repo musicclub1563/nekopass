@@ -55,6 +55,27 @@ wget https://github.com/musicclub1563/nekopass/releases/latest/download/install-
 
 清空数据重新安装：`sudo bash install-panel.sh --reinstall`。会删除全部面板数据并生成新的管理员密码，执行前自行备份；加 `--yes` 不再确认。
 
+### 下载源（GitHub / CNB）
+
+同一个 tag 会在 GitHub 与 CNB 各构建发布一次，产物文件名完全一致，可互换：
+
+| 源 | 版本下载根 | 最新安装脚本 |
+|---|---|---|
+| GitHub | `https://github.com/musicclub1563/nekopass/releases/download` | `https://github.com/musicclub1563/nekopass/releases/latest/download/install-panel.sh` |
+| CNB | `https://cnb.cool/musicclub1563/nekopass/-/releases/download` | `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh` |
+
+从 CNB 安装（国内直连通常更快）：
+
+```bash
+wget https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh -O install-panel.sh && sudo bash install-panel.sh
+```
+
+安装脚本可以用 `--download-base <地址>`（节点脚本为 `-d`）切换下载源，并据此推导节点安装脚本与版本下载根；发布包里默认地址跟随打包时选择的源。
+
+要让面板下发给节点的安装命令也走 CNB，在后台「系统设置」里把 **安装脚本地址** 填 `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-agent.sh`，**Agent 版本下载根地址** 填 `https://cnb.cool/musicclub1563/nekopass/-/releases/download`。
+
+> 面板与节点的自更新（后台更新按钮、`nekopassctl ... update`）目前仍固定查询 GitHub Releases；GitHub 不可达时请用安装脚本覆盖升级，或手动下载对应版本。
+
 ## 安装节点
 
 在后台「节点管理」复制安装命令，到节点服务器以 root 执行。

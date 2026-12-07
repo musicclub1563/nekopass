@@ -59,3 +59,20 @@ sudo bash install-panel.sh --reinstall
 **此操作会删除所选 PostgreSQL 实例中该服务的全部面板数据，包括用户、余额、订单、套餐、节点和规则，并重新生成管理员密码。** 执行前自行备份。交互时输入服务名确认；加 `--yes` 会直接执行，不再确认。
 
 只处理 `--service-name` 指定的面板，默认 `nekopass`；同机节点端的配置与状态保留。原节点密钥会随面板数据库清空，节点需在新面板重新添加并配置密钥。
+
+## 下载源（GitHub / CNB）
+
+面板与节点产物同时发布在 GitHub 与 CNB，文件名完全一致：
+
+| 源 | 版本下载根 | 最新安装脚本 |
+|---|---|---|
+| GitHub | `https://github.com/musicclub1563/nekopass/releases/download` | `https://github.com/musicclub1563/nekopass/releases/latest/download/install-panel.sh` |
+| CNB | `https://cnb.cool/musicclub1563/nekopass/-/releases/download` | `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh` |
+
+```bash
+wget https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-panel.sh -O install-panel.sh && sudo bash install-panel.sh
+```
+
+用 `--download-base <地址>` 可切换下载源，安装器会据此推导节点安装脚本与版本下载根。要让后台下发的节点安装命令也走 CNB，把「系统设置」中的 **安装脚本地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/download/latest/install-agent.sh`，**Agent 版本下载根地址** 设为 `https://cnb.cool/musicclub1563/nekopass/-/releases/download`。
+
+> 面板与节点的自更新仍固定查询 GitHub Releases；GitHub 不可达时请用安装脚本覆盖升级。

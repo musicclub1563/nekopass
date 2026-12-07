@@ -1,0 +1,67 @@
+# CNB (cnb.cool) 发布流水线。
+#
+# 推送 v* 标签时，构建与 GitHub Releases 完全一致的 8 个产物并发布到 CNB 发行版：
+#   install-panel.sh / install-agent.sh / nekopassctl.sh / nekopass-update.py
+#   nekopass-panel-linux-{amd64,arm64}.tar.gz / nekopass-agent-linux-{amd64,arm64}
+#
+# 构建步骤与 .github/workflows/release.yml 对应；差异只在装配环节，由
+# scripts/package-release.py 完成（GitHub 侧用 scripts/package-panel.ps1）。
+# 因此改动发布产物结构时，两侧都要同步。
+$:
+  tag_push:
+    - name: release
+      env:
+        GOPROXY: https://goproxy.cn,direct
+        GOFLAGS: -mod=mod
+        NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+        CGO_ENABLED: '0'
+        GOOS: linux
+      stages:
+        - name: frontend
+          image: node:22-bookworm
+          script: |
+            set -euo pipefail
+            cd web
+            npm ci --no-audit --no-fund
+            npm test
+            npm run build
+        - name: backend
+          image: golang:1.26-bookworm
+          script: |
+            set -euo pipefail
+            mkdir -p dist/cnb/bin
+            for arch in amd64 arm64; do
+              GOARCH="$arch" go build -trimpath \
+                -ldflags "-X github.com/nekopass/nekopass/internal/release.Version=${CNB_BRANCH}" \
+                -o "dist/cnb/bin/panel-$arch" ./cmd/nekopass
+              GOARCH="$arch" go build -trimpath \
+                -ldflags "-X github.com/nekopass/nekopass/internal/release.Version=${CNB_BRANCH}" \
+                -o "dist/cnb/bin/agent-$arch" ./cmd/nekopass-agent
+            done
+        - name: package
+          image: python:3.12-slim
+          script: |
+            set -euo pipefail
+            python3 scripts/package-release.py \
+              --version "${CNB_BRANCH}" \
+              --binaries dist/cnb/bin \
+              --web web/dist \
+              --output dist/oss/nekopass \
+              --download-base "https://cnb.cool/${CNB_REPO_SLUG}/-/releases/download"
+        - name: publish
+          type: git:release
+          options:
+            latest: true
+        - name: upload
+          image: cnbcool/attachments:latest
+          settings:
+            tag: ${CNB_BRANCH}
+            attachments:
+              - dist/oss/nekopass/install-panel.sh
+              - dist/oss/nekopass/install-agent.sh
+              - dist/oss/nekopass/nekopassctl.sh
+              - dist/oss/nekopass/nekopass-update.py
+              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-amd64.tar.gz
+              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-arm64.tar.gz
+              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-amd64
+              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-arm64
