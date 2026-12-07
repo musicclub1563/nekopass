@@ -7,6 +7,8 @@
 # 构建步骤与 .github/workflows/release.yml 对应；差异只在装配环节，由
 # scripts/package-release.py 完成（GitHub 侧用 scripts/package-panel.ps1）。
 # 因此改动发布产物结构时，两侧都要同步。
+#
+# 注意：CNB 用 /bin/sh 执行 script，不要写 bash 专有语法（pipefail、[[ ]]、数组）。
 $:
   tag_push:
     - name: release
@@ -19,7 +21,7 @@ $:
         - name: frontend
           image: node:22-bookworm
           script: |
-            set -euo pipefail
+            set -eu
             cd web
             npm ci --no-audit --no-fund
             npm test
@@ -27,7 +29,7 @@ $:
         - name: backend
           image: golang:1.26-bookworm
           script: |
-            set -euo pipefail
+            set -eu
             mkdir -p dist/cnb/bin
             for arch in amd64 arm64; do
               GOARCH="$arch" go build -trimpath \
@@ -40,13 +42,23 @@ $:
         - name: package
           image: python:3.12-slim
           script: |
-            set -euo pipefail
+            set -eu
             python3 scripts/package-release.py \
               --version "${CNB_BRANCH}" \
               --binaries dist/cnb/bin \
               --web web/dist \
               --output dist/oss/nekopass \
               --download-base "https://cnb.cool/${CNB_REPO_SLUG}/-/releases/download"
+            # 发布附件按文件名上传，先摊平到固定目录，避免在 settings 里拼变量。
+            mkdir -p dist/cnb/assets
+            cp dist/oss/nekopass/install-panel.sh dist/cnb/assets/
+            cp dist/oss/nekopass/install-agent.sh dist/cnb/assets/
+            cp dist/oss/nekopass/nekopassctl.sh dist/cnb/assets/
+            cp dist/oss/nekopass/nekopass-update.py dist/cnb/assets/
+            cp "dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-amd64.tar.gz" dist/cnb/assets/
+            cp "dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-arm64.tar.gz" dist/cnb/assets/
+            cp "dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-amd64" dist/cnb/assets/
+            cp "dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-arm64" dist/cnb/assets/
         - name: publish
           type: git:release
           options:
@@ -56,11 +68,11 @@ $:
           settings:
             tag: ${CNB_BRANCH}
             attachments:
-              - dist/oss/nekopass/install-panel.sh
-              - dist/oss/nekopass/install-agent.sh
-              - dist/oss/nekopass/nekopassctl.sh
-              - dist/oss/nekopass/nekopass-update.py
-              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-amd64.tar.gz
-              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-panel-linux-arm64.tar.gz
-              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-amd64
-              - dist/oss/nekopass/releases/${CNB_BRANCH}/nekopass-agent-linux-arm64
+              - dist/cnb/assets/install-panel.sh
+              - dist/cnb/assets/install-agent.sh
+              - dist/cnb/assets/nekopassctl.sh
+              - dist/cnb/assets/nekopass-update.py
+              - dist/cnb/assets/nekopass-panel-linux-amd64.tar.gz
+              - dist/cnb/assets/nekopass-panel-linux-arm64.tar.gz
+              - dist/cnb/assets/nekopass-agent-linux-amd64
+              - dist/cnb/assets/nekopass-agent-linux-arm64
