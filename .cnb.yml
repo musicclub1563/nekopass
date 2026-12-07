@@ -12,7 +12,6 @@ $:
     - name: release
       env:
         GOPROXY: https://goproxy.cn,direct
-        GOFLAGS: -mod=mod
         NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
         CGO_ENABLED: '0'
         GOOS: linux
