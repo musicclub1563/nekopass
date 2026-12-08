@@ -15,9 +15,11 @@ test('a node without samples still shows the waiting state',()=>{
 })
 
 test('an older agent that reports no disk_error still explains the failure',()=>{
- const state=diskState({disk_path:'/srv/data',metrics:{disk_ready:false}})
- assert.equal(state.state,'error')
- assert.match(state.message,/\/srv\/data/)
+ const withPath=diskState({disk_path:'/srv/data',metrics:{disk_ready:false}})
+ assert.equal(withPath.state,'error')
+ assert.match(withPath.message,/\/srv\/data/)
+ const withoutDetails=diskState({metrics:{disk_ready:false}})
+ assert.deepEqual(withoutDetails,{state:'error',message:'磁盘采样不可用'})
 })
 
 test('a healthy disk sample keeps the chart state',()=>{

@@ -610,8 +610,17 @@ func (s *Server) deleteNodeGroup(w http.ResponseWriter, r *http.Request) {
 // This user-facing endpoint deliberately excludes addresses, configuration, tokens and sync errors.
 func (s *Server) nodeStatus(w http.ResponseWriter, r *http.Request) {
 	u := current(r)
+	// Regular users only see probe readings; the configured path and the raw
+	// agent error stay admin-only, matching the other node configuration fields.
+	metrics := "n.probe"
+	extra := ""
+	if u.IsAdmin {
+		extra = ",n.disk_path"
+	} else {
+		metrics = "(n.probe - 'disk_error')"
+	}
 	rows, e := s.Pool.Query(r.Context(), `SELECT g.id AS group_id,g.name AS group_name,n.id,n.name,n.enabled,COALESCE(n.last_seen>now()-interval '12 seconds',false) AS online,
- CASE WHEN n.probe_received_at>now()-make_interval(secs=>GREATEST(n.probe_interval_seconds*3,15)) THEN n.probe ELSE NULL END AS metrics,n.probe_received_at AS updated_at,n.disk_path,`+probeNodeColumns+`
+ CASE WHEN n.probe_received_at>now()-make_interval(secs=>GREATEST(n.probe_interval_seconds*3,15)) THEN `+metrics+` ELSE NULL END AS metrics,n.probe_received_at AS updated_at`+extra+`,`+probeNodeColumns+`
  FROM user_entitlements u JOIN plans p ON p.id=u.plan_id AND p.enabled
   JOIN user_node_groups pg ON pg.user_id=u.id JOIN node_groups g ON g.id=pg.group_id AND g.enabled
  JOIN node_group_members m ON m.group_id=g.id JOIN nodes n ON n.id=m.node_id

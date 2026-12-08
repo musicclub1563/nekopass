@@ -12,9 +12,11 @@ export function diskState(node: Pick<ProbeNode, 'disk_path' | 'metrics'>): DiskS
   const probe = node.metrics
   if (!probe) return {state: 'waiting'}
   if (probe.disk_ready) return {state: 'ready'}
-  const path = node.disk_path || '未配置'
-  const reason = probe.disk_error || '节点未上报磁盘采样'
-  return {state: 'error', message: `磁盘路径不可用：${path}（${reason}）`}
+  // Only admins receive disk_path/disk_error; regular users get the bare reason.
+  const path = node.disk_path ? `：${node.disk_path}` : ''
+  const reason = probe.disk_error ? `（${probe.disk_error}）` : ''
+  if (!path && !reason) return {state: 'error', message: '磁盘采样不可用'}
+  return {state: 'error', message: `磁盘路径不可用${path}${reason}`}
 }
 
 // Short text for the chart body; the full reason stays in the card detail.
