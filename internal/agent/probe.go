@@ -28,7 +28,7 @@ func (e *Engine) collectProbe(ctx context.Context) {
 			// instead of silently dropping every disk field.
 			if p.DiskError != lastDiskError {
 				if p.DiskError != "" {
-					slog.Warn("磁盘探针不可用", "disk_path", c.DiskPath, "error", p.DiskError)
+					slog.Warn("磁盘探针不可用", "node_id", c.NodeId, "disk_path", c.DiskPath, "error", p.DiskError)
 				}
 				lastDiskError = p.DiskError
 			}
