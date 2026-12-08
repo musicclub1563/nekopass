@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import type {ProbeHistoryPoint} from './api'
 import {probePath,probeScale,type ProbeSeries} from './probe-chart'
-const props=withDefaults(defineProps<{points:ProbeHistoryPoint[];series:ProbeSeries[];label:string;percentage?:boolean;error?:string}>(),{percentage:false,error:''})
+const props=withDefaults(defineProps<{points:ProbeHistoryPoint[];series:ProbeSeries[];label:string;percentage?:boolean;error?:string;emptyText?:string}>(),{percentage:false,error:'',emptyText:'等待采样'})
 const scale=computed(()=>probeScale(props.points,props.series.map(s=>s.key),props.percentage))
 const curves=computed(()=>props.series.map(series=>({...series,...probePath(props.points,series.key,scale.value,props.percentage?40:76)})))
 const anyData=computed(()=>curves.value.some(c=>c.line))
@@ -22,7 +22,7 @@ function tick(value:number){
     <path v-if="curve.line" :data-series="curve.key" :d="curve.line" fill="none" :stroke="curve.color" stroke-width="1.7" stroke-linejoin="round"/>
     <circle v-if="curve.last" :cx="curve.last[0]" :cy="curve.last[1]" r="1.8" :fill="curve.color"/>
    </g>
-   <text v-if="!anyData" x="175" y="44" text-anchor="middle">等待采样</text>
+   <text v-if="!anyData" x="175" y="44" text-anchor="middle">{{emptyText}}</text>
    <text :x="percentage?40:76" y="97">{{Math.round(span)}} 秒前</text><text x="310" y="97" text-anchor="end">最近采样</text>
   </svg>
   <span v-if="error" class="probe-trend-error" :title="error">历史暂不可用，显示当前采样</span>

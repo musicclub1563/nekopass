@@ -12,7 +12,7 @@ func validProbe(p *pb.Probe) bool {
 			return false
 		}
 	}
-	if p.UptimeSeconds < 0 || len(p.BootId) > 128 || len(p.DiskDevice) > 128 || strings.ContainsAny(p.BootId+p.DiskDevice, "\r\n\x00") || len(p.NetworkCounters) > 128 {
+	if p.UptimeSeconds < 0 || len(p.BootId) > 128 || len(p.DiskDevice) > 128 || len(p.DiskError) > 300 || strings.ContainsAny(p.BootId+p.DiskDevice+p.DiskError, "\r\n\x00") || len(p.NetworkCounters) > 128 {
 		return false
 	}
 	seen := map[string]bool{}

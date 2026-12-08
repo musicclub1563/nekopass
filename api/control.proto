@@ -382,6 +382,7 @@ message Probe {
  string boot_id = 26;
  repeated InterfaceTraffic network_counters = 27;
  bool network_counters_ready = 28;
+ string disk_error = 29;
 }
 message InterfaceTraffic {
  string name = 1;

@@ -3743,6 +3743,7 @@ type Probe struct {
 	BootId                  string                 `protobuf:"bytes,26,opt,name=boot_id,json=bootId,proto3" json:"boot_id,omitempty"`
 	NetworkCounters         []*InterfaceTraffic    `protobuf:"bytes,27,rep,name=network_counters,json=networkCounters,proto3" json:"network_counters,omitempty"`
 	NetworkCountersReady    bool                   `protobuf:"varint,28,opt,name=network_counters_ready,json=networkCountersReady,proto3" json:"network_counters_ready,omitempty"`
+	DiskError               string                 `protobuf:"bytes,29,opt,name=disk_error,json=diskError,proto3" json:"disk_error,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -3971,6 +3972,13 @@ func (x *Probe) GetNetworkCountersReady() bool {
 		return x.NetworkCountersReady
 	}
 	return false
+}
+
+func (x *Probe) GetDiskError() string {
+	if x != nil {
+		return x.DiskError
+	}
+	return ""
 }
 
 type InterfaceTraffic struct {
@@ -4458,7 +4466,7 @@ const file_api_control_proto_rawDesc = "" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12+\n" +
 	"\x11key_authorization\x18\x03 \x01(\tR\x10keyAuthorization\x12\x1a\n" +
 	"\brevision\x18\x04 \x01(\x03R\brevision\x12!\n" +
-	"\fexpires_unix\x18\x05 \x01(\x03R\vexpiresUnix\"\xf9\a\n" +
+	"\fexpires_unix\x18\x05 \x01(\x03R\vexpiresUnix\"\x98\b\n" +
 	"\x05Probe\x12\x1d\n" +
 	"\n" +
 	"sampled_at\x18\x01 \x01(\x03R\tsampledAt\x12\x1f\n" +
@@ -4496,7 +4504,9 @@ const file_api_control_proto_rawDesc = "" +
 	"diskDevice\x12\x17\n" +
 	"\aboot_id\x18\x1a \x01(\tR\x06bootId\x12H\n" +
 	"\x10network_counters\x18\x1b \x03(\v2\x1d.nekopass.v1.InterfaceTrafficR\x0fnetworkCounters\x124\n" +
-	"\x16network_counters_ready\x18\x1c \x01(\bR\x14networkCountersReady\"\\\n" +
+	"\x16network_counters_ready\x18\x1c \x01(\bR\x14networkCountersReady\x12\x1d\n" +
+	"\n" +
+	"disk_error\x18\x1d \x01(\tR\tdiskError\"\\\n" +
 	"\x10InterfaceTraffic\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
 	"\brx_bytes\x18\x02 \x01(\x03R\arxBytes\x12\x19\n" +

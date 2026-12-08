@@ -61,16 +61,25 @@ func (s *Sampler) sampleDiskIO(path string, now time.Time, p *pb.Probe) {
 	statPath, err := diskStatPath(path)
 	if err != nil {
 		s.diskTime = time.Time{}
+		if p.DiskError == "" {
+			p.DiskError = diskIssue(path, err)
+		}
 		return
 	}
 	data, err := os.ReadFile(statPath)
 	if err != nil {
 		s.diskTime = time.Time{}
+		if p.DiskError == "" {
+			p.DiskError = diskIssue(path, err)
+		}
 		return
 	}
 	read, write, ok := diskCounters(string(data))
 	if !ok {
 		s.diskTime = time.Time{}
+		if p.DiskError == "" {
+			p.DiskError = diskIssue(path, errBadDiskCounters)
+		}
 		return
 	}
 	p.DiskDevice = filepath.Base(filepath.Dir(statPath))

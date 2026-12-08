@@ -5,6 +5,7 @@ import Icon from './Icon.vue'
 import ProbeMetric from './ProbeMetric.vue'
 import ProbeTrend from './ProbeTrend.vue'
 import {useProbeHistory} from './use-probe-history'
+import {diskState,diskEmptyText} from './probe-disk'
 import type {ProbeSeries} from './probe-chart'
 const props=defineProps<{nodes:ProbeNode[]}>()
 const {histories,errors}=useProbeHistory(()=>props.nodes)
@@ -24,6 +25,13 @@ function uptime(n:ProbeNode){
  return `${Math.floor(seconds/86400)} 天 ${pad(Math.floor(seconds%86400/3600))}:${pad(Math.floor(seconds%3600/60))}:${pad(seconds%60)}`
 }
 function traffic(n:ProbeNode,value?:number){return n.traffic_ready?bytes(Number(value||0)):'—'}
+function diskDetail(n:ProbeNode){
+ const state=diskState(n)
+ if(state.state==='error')return state.message
+ return ready(n,'disk_ready')?bytes(n.metrics?.disk_used||0)+' / '+bytes(n.metrics?.disk_total||0):'等待采样'
+}
+function diskAlert(n:ProbeNode){return diskState(n).state==='error'}
+function diskChartText(n:ProbeNode){return diskEmptyText(diskState(n))}
 </script>
 <template>
  <div class="probe-page">
@@ -36,7 +44,7 @@ function traffic(n:ProbeNode,value?:number){return n.traffic_ready?bytes(Number(
     <div class="probe-bars">
      <ProbeMetric :points="histories.get(n.id)||[]" :error="errors.get(n.id)" kind="cpu" label="CPU" :value="Number(n.metrics?.cpu_percent||0)" :ready="ready(n,'cpu_ready')"/>
      <ProbeMetric :points="histories.get(n.id)||[]" :error="errors.get(n.id)" kind="memory" label="内存" :value="percent(n.metrics?.memory_used,n.metrics?.memory_total)" :ready="ready(n,'memory_ready')" :detail="ready(n,'memory_ready')?bytes(n.metrics?.memory_used||0)+' / '+bytes(n.metrics?.memory_total||0):'等待采样'"/>
-     <ProbeMetric :points="histories.get(n.id)||[]" :error="errors.get(n.id)" kind="disk" label="硬盘" :value="percent(n.metrics?.disk_used,n.metrics?.disk_total)" :ready="ready(n,'disk_ready')" :detail="ready(n,'disk_ready')?bytes(n.metrics?.disk_used||0)+' / '+bytes(n.metrics?.disk_total||0):'等待采样'"/>
+     <ProbeMetric :points="histories.get(n.id)||[]" :error="errors.get(n.id)" kind="disk" label="硬盘" :value="percent(n.metrics?.disk_used,n.metrics?.disk_total)" :ready="ready(n,'disk_ready')" :detail="diskDetail(n)" :alert="diskAlert(n)" :empty-text="diskChartText(n)"/>
     </div>
     <div class="probe-network"><div><span>↓ 下载</span><strong>{{ready(n,'network_ready')?decimal(n.metrics?.rx_mbps):'—'}} <small>Mbps</small></strong></div><div><span>↑ 上传</span><strong>{{ready(n,'network_ready')?decimal(n.metrics?.tx_mbps):'—'}} <small>Mbps</small></strong></div></div>
     <div class="probe-traffic" data-testid="probe-traffic">
@@ -44,7 +52,7 @@ function traffic(n:ProbeNode,value?:number){return n.traffic_ready?bytes(Number(
      <span>今日</span><strong>{{traffic(n,n.traffic_today_tx_bytes)}}</strong><strong>{{traffic(n,n.traffic_today_rx_bytes)}}</strong>
      <span>近 30 天</span><strong>{{traffic(n,n.traffic_30d_tx_bytes)}}</strong><strong>{{traffic(n,n.traffic_30d_rx_bytes)}}</strong>
     </div>
-    <div class="probe-io"><div class="probe-io-heading"><span>主磁盘 I/O</span><small>{{n.metrics?.disk_device||''}}</small></div><div class="probe-io-legend"><span class="probe-io-read">读 <strong>{{ready(n,'disk_io_ready')?io(n.metrics?.disk_read_bytes_per_second):'—'}}</strong></span><span class="probe-io-write">写 <strong>{{ready(n,'disk_io_ready')?io(n.metrics?.disk_write_bytes_per_second):'—'}}</strong></span></div><ProbeTrend :points="histories.get(n.id)||[]" :series="ioSeries" label="io" :error="errors.get(n.id)"/></div>
+    <div class="probe-io"><div class="probe-io-heading"><span>主磁盘 I/O</span><small>{{n.metrics?.disk_device||''}}</small></div><div class="probe-io-legend"><span class="probe-io-read">读 <strong>{{ready(n,'disk_io_ready')?io(n.metrics?.disk_read_bytes_per_second):'—'}}</strong></span><span class="probe-io-write">写 <strong>{{ready(n,'disk_io_ready')?io(n.metrics?.disk_write_bytes_per_second):'—'}}</strong></span></div><ProbeTrend :points="histories.get(n.id)||[]" :series="ioSeries" label="io" :error="errors.get(n.id)" :empty-text="diskChartText(n)"/></div>
     <div class="probe-bottom"><div><span>网络连接数</span><strong>{{ready(n,'connections_ready')?Number(n.metrics?.tcp_connections||0)+Number(n.metrics?.udp_sockets||0):'—'}}</strong><small>{{ready(n,'connections_ready')?`TCP ${n.metrics?.tcp_connections||0} · UDP ${n.metrics?.udp_sockets||0}`:'暂无数据'}}</small></div><div><span>服务器负载</span><strong>{{ready(n,'load_ready')?decimal(n.metrics?.load1):'—'}}</strong><small>{{ready(n,'load_ready')?`${decimal(n.metrics?.load1)} / ${decimal(n.metrics?.load5)} / ${decimal(n.metrics?.load15)}`:'暂无数据'}}</small></div></div>
     <dl class="probe-times"><div><dt>已运行</dt><dd>{{uptime(n)}}</dd></div><div><dt>最后上报</dt><dd>{{stamp(n.last_report_at)}}</dd></div><div><dt>首次上线</dt><dd>{{stamp(n.first_connected_at)}}</dd></div></dl>
     <div class="probe-timezone">统计与时间：UTC+8</div>

@@ -4,6 +4,7 @@ package probe
 
 import (
 	pb "github.com/nekopass/nekopass/internal/protocol"
+	"strings"
 	"testing"
 	"time"
 )
@@ -62,5 +63,21 @@ func TestDiskAndUptimeParsers(t *testing.T) {
 		if _, ok := uptimeSeconds(v); ok {
 			t.Fatal("invalid uptime accepted", v)
 		}
+	}
+}
+
+// A missing disk path must never look like "not sampled yet": the probe has to
+// carry disk_ready=false plus the reason, or the panel shows 等待采样 forever.
+func TestMissingDiskPathReportsReason(t *testing.T) {
+	s := NewSampler()
+	p := s.Sample(&pb.NodeConfig{DiskPath: "/nonexistent-nekopass-probe"})
+	if p.DiskReady || p.DiskIoReady {
+		t.Fatalf("missing path reported as ready: %v", p)
+	}
+	if p.DiskError == "" || !strings.Contains(p.DiskError, "/nonexistent-nekopass-probe") {
+		t.Fatalf("disk error does not name the path: %q", p.DiskError)
+	}
+	if strings.ContainsAny(p.DiskError, "\r\n") {
+		t.Fatal("disk error must stay on one line")
 	}
 }

@@ -34,6 +34,54 @@ type probeCounter struct {
 	RX int64 `json:"rx"`
 	TX int64 `json:"tx"`
 }
+
+// probeSampleJSON is the stored/json shape of one probe reading. Every field is
+// always emitted: an idle disk legitimately reads 0 B/s, and disk_ready=false
+// plus disk_error is how the panel explains a disk chart that has no samples.
+type probeSampleJSON struct {
+	SampledAt               int64   `json:"sampled_at"`
+	CPUPercent              float64 `json:"cpu_percent"`
+	MemoryTotal             int64   `json:"memory_total"`
+	MemoryUsed              int64   `json:"memory_used"`
+	DiskTotal               int64   `json:"disk_total"`
+	DiskUsed                int64   `json:"disk_used"`
+	RxMbps                  float64 `json:"rx_mbps"`
+	TxMbps                  float64 `json:"tx_mbps"`
+	TCPConnections          int64   `json:"tcp_connections"`
+	UDPSockets              int64   `json:"udp_sockets"`
+	Load1                   float64 `json:"load1"`
+	Load5                   float64 `json:"load5"`
+	Load15                  float64 `json:"load15"`
+	CPUReady                bool    `json:"cpu_ready"`
+	MemoryReady             bool    `json:"memory_ready"`
+	DiskReady               bool    `json:"disk_ready"`
+	NetworkReady            bool    `json:"network_ready"`
+	ConnectionsReady        bool    `json:"connections_ready"`
+	LoadReady               bool    `json:"load_ready"`
+	UptimeSeconds           int64   `json:"uptime_seconds"`
+	UptimeReady             bool    `json:"uptime_ready"`
+	DiskReadBytesPerSecond  float64 `json:"disk_read_bytes_per_second"`
+	DiskWriteBytesPerSecond float64 `json:"disk_write_bytes_per_second"`
+	DiskIOReady             bool    `json:"disk_io_ready"`
+	DiskDevice              string  `json:"disk_device"`
+	DiskError               string  `json:"disk_error"`
+}
+
+func probeSample(p *pb.Probe) probeSampleJSON {
+	return probeSampleJSON{
+		SampledAt: p.SampledAt, CPUPercent: p.CpuPercent,
+		MemoryTotal: p.MemoryTotal, MemoryUsed: p.MemoryUsed,
+		DiskTotal: p.DiskTotal, DiskUsed: p.DiskUsed,
+		RxMbps: p.RxMbps, TxMbps: p.TxMbps,
+		TCPConnections: p.TcpConnections, UDPSockets: p.UdpSockets,
+		Load1: p.Load1, Load5: p.Load5, Load15: p.Load15,
+		CPUReady: p.CpuReady, MemoryReady: p.MemoryReady, DiskReady: p.DiskReady,
+		NetworkReady: p.NetworkReady, ConnectionsReady: p.ConnectionsReady, LoadReady: p.LoadReady,
+		UptimeSeconds: p.UptimeSeconds, UptimeReady: p.UptimeReady,
+		DiskReadBytesPerSecond: p.DiskReadBytesPerSecond, DiskWriteBytesPerSecond: p.DiskWriteBytesPerSecond,
+		DiskIOReady: p.DiskIoReady, DiskDevice: p.DiskDevice, DiskError: p.DiskError,
+	}
+}
 type probeTrafficDay struct {
 	Day    time.Time
 	RX, TX int64
@@ -192,7 +240,7 @@ func acceptProbe(ctx context.Context, tx pgx.Tx, node int64, p *pb.Probe, now ti
 	public.BootId = ""
 	public.NetworkCounters = nil
 	public.NetworkCountersReady = false
-	data, err := json.Marshal(public)
+	data, err := json.Marshal(probeSample(public))
 	if err != nil {
 		return err
 	}

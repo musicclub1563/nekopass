@@ -5,6 +5,7 @@ import (
 	"github.com/nekopass/nekopass/internal/probe"
 	pb "github.com/nekopass/nekopass/internal/protocol"
 	"google.golang.org/protobuf/proto"
+	"log/slog"
 	"time"
 )
 
@@ -19,9 +20,18 @@ func (e *Engine) nodeConfiguration() *pb.NodeConfig {
 }
 func (e *Engine) collectProbe(ctx context.Context) {
 	sampler := probe.NewSampler()
+	lastDiskError := ""
 	for {
 		c := e.nodeConfiguration()
 		if p := sampler.Sample(c); p != nil {
+			// A failing disk path must reach the panel and the service log
+			// instead of silently dropping every disk field.
+			if p.DiskError != lastDiskError {
+				if p.DiskError != "" {
+					slog.Warn("磁盘探针不可用", "disk_path", c.DiskPath, "error", p.DiskError)
+				}
+				lastDiskError = p.DiskError
+			}
 			e.probe.Store(p)
 		}
 		interval := max(int32(2), c.ProbeIntervalSeconds)

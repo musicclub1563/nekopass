@@ -150,6 +150,13 @@ func (s *Sampler) Sample(c *pb.NodeConfig) *pb.Probe {
 		p.DiskTotal = int64(disk.Blocks) * disk.Bsize
 		p.DiskUsed = int64(disk.Blocks-disk.Bfree) * disk.Bsize
 		p.DiskReady = p.DiskTotal > 0
+		if !p.DiskReady {
+			p.DiskError = diskIssue(c.DiskPath, errEmptyStatfs)
+		}
+	} else {
+		// Never drop the disk fields silently: the panel needs a reason to show.
+		p.DiskReady = false
+		p.DiskError = diskIssue(c.DiskPath, e)
 	}
 	s.sampleDiskIO(c.DiskPath, now, p)
 	if data, e := os.ReadFile("/proc/net/dev"); e == nil {

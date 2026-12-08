@@ -108,10 +108,25 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	valueDecoder := json.NewDecoder(bytes.NewReader(data))
 	valueDecoder.DisallowUnknownFields()
 	if e := valueDecoder.Decode(v); e != nil {
-		fail(w, 400, "无效的请求内容")
+		fail(w, 400, decodeError(e))
 		return false
 	}
 	return true
+}
+
+// decodeError keeps the strict decoding but names the offending field: the
+// admin UI round-trips whole objects, so "无效的请求内容" alone is unusable.
+func decodeError(err error) string {
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) && typeErr.Field != "" {
+		return "无效的请求内容：字段 " + typeErr.Field + " 类型不正确（需要 " + typeErr.Type.String() + "）"
+	}
+	const unknownField = "json: unknown field "
+	if message := err.Error(); strings.HasPrefix(message, unknownField) {
+		field := strings.Trim(strings.TrimPrefix(message, unknownField), `"`)
+		return "无效的请求内容：不支持字段 " + field
+	}
+	return "无效的请求内容"
 }
 func current(r *http.Request) store.User { return r.Context().Value(userKey{}).(store.User) }
 func admin(w http.ResponseWriter, r *http.Request) bool {
@@ -152,6 +167,7 @@ func (s *Server) Handler(static http.Handler) http.Handler {
 	api.HandleFunc("GET /api/v1/admin/nodes/{id}/protocols", s.nodeProtocols)
 	api.HandleFunc("PUT /api/v1/admin/nodes/{id}/protocols", s.saveNodeProtocols)
 	api.HandleFunc("PUT /api/v1/admin/nodes/{id}/basic", s.saveNodeBasic)
+	api.HandleFunc("PUT /api/v1/admin/nodes/{id}/disk-path", s.resetNodeDiskPath)
 	api.HandleFunc("PUT /api/v1/admin/nodes/{id}/ddns", s.saveNodeDDNS)
 	api.HandleFunc("POST /api/v1/admin/nodes/{id}/ddns/run", s.runNodeDDNS)
 	api.HandleFunc("GET /api/v1/profile", s.profile)

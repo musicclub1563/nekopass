@@ -405,9 +405,29 @@ paths:
             schema: {$ref: '#/components/schemas/NodeBasicInput'}
       responses:
         '200': {description: Basic settings saved and published}
-        '400': {description: Invalid configuration}
+        '400': {description: Invalid configuration; message names the offending field}
         '403': {description: Administrator required}
         '409': {description: Settings conflict with existing forwarding rules}
+  /admin/nodes/{id}/disk-path:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    put:
+      summary: Repoint only the probe disk path and publish a new config revision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [disk_path]
+              properties:
+                disk_path: {type: string, description: Absolute path, normalized with path.Clean (for example /).}
+      responses:
+        '200': {description: Disk path saved and published; returns the normalized disk_path}
+        '400': {description: Invalid disk_path (empty, relative or containing control characters)}
+        '403': {description: Administrator required}
+        '404': {description: Node not found}
   /admin/nodes/{id}/ddns:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
@@ -1810,3 +1830,4 @@ components:
         disk_write_bytes_per_second: {type: number}
         disk_io_ready: {type: boolean}
         disk_device: {type: string}
+        disk_error: {type: string, description: Reason the probe path could not be sampled; empty when disk_ready is true.}
