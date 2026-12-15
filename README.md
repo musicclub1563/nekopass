@@ -80,7 +80,7 @@ wget https://cnb.cool/musicclub1563/nekopass/-/releases/latest/download/install-
 - 下载速度低于 128 KiB/s 且持续 15 秒；
 - 该版本在 GitHub 上还没发布完（产物缺失），而 CNB 侧已齐备。
 
-版本号仍以 GitHub Releases 为准。所以 GitHub API 完全不可达的环境，请显式指定版本：`sudo nekopassctl panel update --version v0.20.5`。
+版本号仍以 GitHub Releases 为准。所以 GitHub API 完全不可达的环境，请显式指定版本：`sudo nekopassctl panel update --version v0.20.6`。
 
 ## 安装节点
 
@@ -105,7 +105,7 @@ sudo nekopassctl agent configure    # 节点连接配置
 sudo nekopassctl panel reset-password # 重置管理员密码
 ```
 
-节点也可在后台「节点管理」更新。老版本节点需先重新执行一次新版安装命令，以安装更新服务。更新保留配置及状态，服务重启会中断现有连接。
+节点也可在后台「节点管理」更新。老版本节点需先重新执行一次新版安装命令，以安装更新服务。更新保留连接配置，服务重启会中断现有连接。
 ## 文档
 
 很显然readme.md放不下这么多字，所以我们创建了一个文档站，你可以在这里了解如何使用此软件
